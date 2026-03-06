@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>5key Rhythm Game</title>
+
+<style>
+
+body{
+background:black;
+color:white;
+text-align:center;
+font-family:sans-serif;
+}
+
+#game{
+position:relative;
+width:500px;
+height:600px;
+margin:auto;
+border:2px solid #555;
+overflow:hidden;
+}
+
+.lane{
+position:absolute;
+width:100px;
+height:100%;
+border-left:1px solid #222;
+border-right:1px solid #222;
+}
+
+.note{
+position:absolute;
+width:80px;
+height:18px;
+left:10px;
+border-radius:8px;
+background:#0ff;
+box-shadow:0 0 15px #0ff;
+}
+
+.long{
+background:#f0f;
+box-shadow:0 0 20px #f0f;
+}
+
+#judgeLine{
+position:absolute;
+bottom:80px;
+width:100%;
+height:4px;
+background:white;
+box-shadow:0 0 10px white;
+}
+
+#combo{
+font-size:32px;
+}
+
+#judgeText{
+font-size:28px;
+height:40px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>5KEY RHYTHM</h1>
+<div id="score">Score:0</div>
+<div id="combo">0 combo</div>
+<div id="judgeText"></div>
+
+<div id="game">
+<div id="judgeLine"></div>
+</div>
+
+<script>
+
+const lanes=5
+const keys=["d","f","j","k","l"]
+
+const bpm=120
+const beat=60000/bpm
+
+const speed=0.35
+
+const game=document.getElementById("game")
+
+let notes=[]
+let score=0
+let combo=0
+
+const judgeLineY=520
+
+for(let i=0;i<lanes;i++){
+
+const lane=document.createElement("div")
+lane.className="lane"
+lane.style.left=(i*100)+"px"
+
+game.appendChild(lane)
+
+}
+
+const chart=[
+
+{lane:0,time:0},
+{lane:1,time:1},
+{lane:2,time:2},
+{lane:3,time:3},
+{lane:4,time:4},
+
+{lane:2,time:5,type:"long",duration:2},
+{lane:1,time:8},
+{lane:3,time:9},
+{lane:0,time:10},
+{lane:4,time:11},
+
+]
+
+const startTime=Date.now()
+
+function spawn(noteData){
+
+const laneDiv=document.getElementsByClassName("lane")[noteData.lane]
+
+const note=document.createElement("div")
+
+note.className="note"
+
+if(noteData.type=="long"){
+note.classList.add("long")
+note.style.height=(noteData.duration*beat*speed)+"px"
+}
+
+note.style.top="-50px"
+note.dataset.lane=noteData.lane
+note.dataset.hit="0"
+
+laneDiv.appendChild(note)
+
+notes.push({
+el:note,
+time:noteData.time*beat,
+lane:noteData.lane,
+long:noteData.type=="long",
+duration:noteData.duration*beat
+})
+
+}
+
+chart.forEach(n=>{
+
+setTimeout(()=>spawn(n),n.time*beat)
+
+})
+
+function judge(diff){
+
+diff=Math.abs(diff)
+
+if(diff<80)return "Perfect"
+if(diff<150)return "Good"
+
+return "Miss"
+
+}
+
+function update(){
+
+const now=Date.now()-startTime
+
+notes.forEach((note,i)=>{
+
+const y=(now-note.time)*speed
+
+note.el.style.top=y+"px"
+
+if(y>judgeLineY+100){
+
+note.el.remove()
+notes.splice(i,1)
+
+combo=0
+updateUI("Miss")
+
+}
+
+})
+
+requestAnimationFrame(update)
+
+}
+
+update()
+
+function updateUI(text){
+
+document.getElementById("score").innerText="Score:"+score
+document.getElementById("combo").innerText=combo+" combo"
+document.getElementById("judgeText").innerText=text
+
+}
+
+document.addEventListener("keydown",e=>{
+
+const lane=keys.indexOf(e.key)
+
+if(lane==-1)return
+
+const now=Date.now()-startTime
+
+notes.forEach((note,i)=>{
+
+if(note.lane!=lane)return
+
+const diff=now-note.time
+
+const result=judge(diff)
+
+if(result!="Miss"){
+
+note.el.remove()
+notes.splice(i,1)
+
+if(result=="Perfect")score+=300
+if(result=="Good")score+=100
+
+combo++
+
+updateUI(result)
+
+}
+
+})
+
+})
+
+</script>
+
+</body>
+</html>
