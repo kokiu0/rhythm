@@ -1,201 +1,79 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>5key rhythm</title>
-
+<title>五十音ランダム生成</title>
 <style>
-
 body{
-background:black;
-color:white;
-text-align:center;
-font-family:sans-serif;
+  font-family:sans-serif;
+  text-align:center;
+  background:#111;
+  color:white;
+  margin-top:80px;
 }
 
-#game{
-position:relative;
-width:500px;
-height:600px;
-margin:auto;
-border:2px solid #444;
-overflow:hidden;
+button{
+  padding:10px 20px;
+  font-size:18px;
+  cursor:pointer;
 }
 
-.lane{
-position:absolute;
-width:100px;
-height:100%;
+input{
+  width:60px;
+  font-size:18px;
+  text-align:center;
 }
 
-.lane.active{
-background:rgba(0,255,255,0.2);
+#result{
+  font-size:48px;
+  margin-top:40px;
+  letter-spacing:10px;
 }
-
-.note{
-position:absolute;
-width:70px;
-height:18px;
-left:15px;
-border-radius:10px;
-background:cyan;
-box-shadow:0 0 15px cyan;
-}
-
-#judge{
-position:absolute;
-bottom:80px;
-width:100%;
-height:4px;
-background:white;
-}
-
-.effect{
-position:absolute;
-width:25px;
-height:25px;
-border:3px solid cyan;
-border-radius:50%;
-animation:ring 0.4s linear;
-}
-
-@keyframes ring{
-0%{transform:scale(0.2);opacity:1}
-100%{transform:scale(3);opacity:0}
-}
-
 </style>
 </head>
 
 <body>
 
-<h2>5KEY RHYTHM</h2>
+<h1>五十音ランダム生成</h1>
 
-<div id="score">score:0</div>
-<div id="combo">0 combo</div>
+生成する文字数：
+<input type="number" id="count" value="3" min="1" max="50">
 
-<div id="game">
-<div id="judge"></div>
-</div>
+<br><br>
+
+<button onclick="generate()">生成</button>
+
+<div id="result"></div>
 
 <script>
 
-const keys=["d","f","j","k","l"]
+const kana = [
+"あ","い","う","え","お",
+"か","き","く","け","こ",
+"さ","し","す","せ","そ",
+"た","ち","つ","て","と",
+"な","に","ぬ","ね","の",
+"は","ひ","ふ","へ","ほ",
+"ま","み","む","め","も",
+"や","ゆ","よ",
+"ら","り","る","れ","ろ",
+"わ","を","ん",
 
-const game=document.getElementById("game")
+"ぁ","ぃ","ぅ","ぇ","ぉ",
+"ゃ","ゅ","ょ","っ"
+];
 
-let notes=[]
-let score=0
-let combo=0
+function generate(){
 
-const speed=3
+  const count = Number(document.getElementById("count").value);
+  let result = "";
 
-for(let i=0;i<5;i++){
+  for(let i=0;i<count;i++){
+    const r = Math.floor(Math.random()*kana.length);
+    result += kana[r];
+  }
 
-const lane=document.createElement("div")
-lane.className="lane"
-lane.style.left=(i*100)+"px"
-
-game.appendChild(lane)
-
-}
-
-function spawn(){
-
-const lane=Math.floor(Math.random()*5)
-
-const laneDiv=document.getElementsByClassName("lane")[lane]
-
-const note=document.createElement("div")
-note.className="note"
-note.style.top="-20px"
-
-laneDiv.appendChild(note)
-
-notes.push({
-el:note,
-lane:lane
-})
-
-}
-
-setInterval(spawn,700)
-
-function update(){
-
-notes.forEach((note,i)=>{
-
-let y=parseFloat(note.el.style.top)
-
-y+=speed
-
-note.el.style.top=y+"px"
-
-if(y>600){
-
-note.el.remove()
-notes.splice(i,1)
-
-combo=0
-
-}
-
-})
-
-requestAnimationFrame(update)
-
-}
-
-update()
-
-document.addEventListener("keydown",e=>{
-
-const lane=keys.indexOf(e.key)
-
-if(lane==-1)return
-
-const laneDiv=document.getElementsByClassName("lane")[lane]
-laneDiv.classList.add("active")
-
-setTimeout(()=>laneDiv.classList.remove("active"),100)
-
-notes.forEach((note,i)=>{
-
-if(note.lane!=lane)return
-
-let y=parseFloat(note.el.style.top)
-
-if(y>480 && y<560){
-
-score+=100
-combo++
-
-note.el.remove()
-notes.splice(i,1)
-
-document.getElementById("score").innerText="score:"+score
-document.getElementById("combo").innerText=combo+" combo"
-
-effect(lane)
-
-}
-
-})
-
-})
-
-function effect(lane){
-
-const e=document.createElement("div")
-
-e.className="effect"
-e.style.left=(lane*100+40)+"px"
-e.style.top="500px"
-
-game.appendChild(e)
-
-setTimeout(()=>e.remove(),400)
-
+  document.getElementById("result").textContent = result;
 }
 
 </script>
