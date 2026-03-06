@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>5key Rhythm Game</title>
+<title>5Key Rhythm</title>
 
 <style>
 
@@ -11,6 +11,7 @@ background:black;
 color:white;
 text-align:center;
 font-family:sans-serif;
+overflow:hidden;
 }
 
 #game{
@@ -18,7 +19,7 @@ position:relative;
 width:500px;
 height:600px;
 margin:auto;
-border:2px solid #555;
+border:2px solid #444;
 overflow:hidden;
 }
 
@@ -26,23 +27,27 @@ overflow:hidden;
 position:absolute;
 width:100px;
 height:100%;
-border-left:1px solid #222;
-border-right:1px solid #222;
+transition:0.1s;
+}
+
+.lane.active{
+background:rgba(0,255,255,0.15);
+box-shadow:0 0 20px cyan inset;
 }
 
 .note{
 position:absolute;
-width:80px;
+width:70px;
 height:18px;
-left:10px;
-border-radius:8px;
-background:#0ff;
-box-shadow:0 0 15px #0ff;
+left:15px;
+border-radius:10px;
+background:cyan;
+box-shadow:0 0 15px cyan;
 }
 
 .long{
-background:#f0f;
-box-shadow:0 0 20px #f0f;
+background:#ff4dff;
+box-shadow:0 0 20px #ff4dff;
 }
 
 #judgeLine{
@@ -51,11 +56,45 @@ bottom:80px;
 width:100%;
 height:4px;
 background:white;
-box-shadow:0 0 10px white;
+box-shadow:0 0 15px white;
+}
+
+.effect{
+position:absolute;
+width:30px;
+height:30px;
+border-radius:50%;
+border:3px solid cyan;
+animation:ring 0.4s linear;
+pointer-events:none;
+}
+
+@keyframes ring{
+
+0%{transform:scale(0.2);opacity:1}
+100%{transform:scale(3);opacity:0}
+
+}
+
+.burst{
+position:absolute;
+width:20px;
+height:20px;
+background:white;
+border-radius:50%;
+animation:burst 0.3s linear;
+pointer-events:none;
+}
+
+@keyframes burst{
+
+0%{transform:scale(1);opacity:1}
+100%{transform:scale(4);opacity:0}
+
 }
 
 #combo{
-font-size:32px;
+font-size:30px;
 }
 
 #judgeText{
@@ -81,19 +120,15 @@ height:40px;
 
 const lanes=5
 const keys=["d","f","j","k","l"]
-
 const bpm=120
 const beat=60000/bpm
-
-const speed=0.35
+const speed=0.4
 
 const game=document.getElementById("game")
 
-let notes=[]
 let score=0
 let combo=0
-
-const judgeLineY=520
+let notes=[]
 
 for(let i=0;i<lanes;i++){
 
@@ -114,6 +149,7 @@ const chart=[
 {lane:4,time:4},
 
 {lane:2,time:5,type:"long",duration:2},
+
 {lane:1,time:8},
 {lane:3,time:9},
 {lane:0,time:10},
@@ -121,33 +157,28 @@ const chart=[
 
 ]
 
-const startTime=Date.now()
+const start=Date.now()
 
-function spawn(noteData){
+function spawn(data){
 
-const laneDiv=document.getElementsByClassName("lane")[noteData.lane]
+const laneDiv=document.getElementsByClassName("lane")[data.lane]
 
 const note=document.createElement("div")
-
 note.className="note"
 
-if(noteData.type=="long"){
+if(data.type=="long"){
 note.classList.add("long")
-note.style.height=(noteData.duration*beat*speed)+"px"
+note.style.height=(data.duration*beat*speed)+"px"
 }
 
 note.style.top="-50px"
-note.dataset.lane=noteData.lane
-note.dataset.hit="0"
 
 laneDiv.appendChild(note)
 
 notes.push({
 el:note,
-time:noteData.time*beat,
-lane:noteData.lane,
-long:noteData.type=="long",
-duration:noteData.duration*beat
+lane:data.lane,
+time:data.time*beat
 })
 
 }
@@ -171,7 +202,7 @@ return "Miss"
 
 function update(){
 
-const now=Date.now()-startTime
+const now=Date.now()-start
 
 notes.forEach((note,i)=>{
 
@@ -179,7 +210,7 @@ const y=(now-note.time)*speed
 
 note.el.style.top=y+"px"
 
-if(y>judgeLineY+100){
+if(y>620){
 
 note.el.remove()
 notes.splice(i,1)
@@ -197,6 +228,48 @@ requestAnimationFrame(update)
 
 update()
 
+function laneEffect(lane){
+
+const laneDiv=document.getElementsByClassName("lane")[lane]
+
+laneDiv.classList.add("active")
+
+setTimeout(()=>{
+
+laneDiv.classList.remove("active")
+
+},100)
+
+}
+
+function ring(x,y){
+
+const e=document.createElement("div")
+e.className="effect"
+
+e.style.left=x+"px"
+e.style.top=y+"px"
+
+game.appendChild(e)
+
+setTimeout(()=>e.remove(),400)
+
+}
+
+function burst(x,y){
+
+const b=document.createElement("div")
+b.className="burst"
+
+b.style.left=x+"px"
+b.style.top=y+"px"
+
+game.appendChild(b)
+
+setTimeout(()=>b.remove(),300)
+
+}
+
 function updateUI(text){
 
 document.getElementById("score").innerText="Score:"+score
@@ -211,20 +284,25 @@ const lane=keys.indexOf(e.key)
 
 if(lane==-1)return
 
-const now=Date.now()-startTime
+laneEffect(lane)
+
+ring(lane*100+50,520)
+
+const now=Date.now()-start
 
 notes.forEach((note,i)=>{
 
 if(note.lane!=lane)return
 
 const diff=now-note.time
-
 const result=judge(diff)
 
 if(result!="Miss"){
 
 note.el.remove()
 notes.splice(i,1)
+
+burst(lane*100+40,520)
 
 if(result=="Perfect")score+=300
 if(result=="Good")score+=100
