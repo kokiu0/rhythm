@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>5Key Rhythm</title>
+<title>5key rhythm</title>
 
 <style>
 
@@ -11,7 +11,6 @@ background:black;
 color:white;
 text-align:center;
 font-family:sans-serif;
-overflow:hidden;
 }
 
 #game{
@@ -27,12 +26,10 @@ overflow:hidden;
 position:absolute;
 width:100px;
 height:100%;
-transition:0.1s;
 }
 
 .lane.active{
-background:rgba(0,255,255,0.15);
-box-shadow:0 0 20px cyan inset;
+background:rgba(0,255,255,0.2);
 }
 
 .note{
@@ -45,61 +42,26 @@ background:cyan;
 box-shadow:0 0 15px cyan;
 }
 
-.long{
-background:#ff4dff;
-box-shadow:0 0 20px #ff4dff;
-}
-
-#judgeLine{
+#judge{
 position:absolute;
 bottom:80px;
 width:100%;
 height:4px;
 background:white;
-box-shadow:0 0 15px white;
 }
 
 .effect{
 position:absolute;
-width:30px;
-height:30px;
-border-radius:50%;
+width:25px;
+height:25px;
 border:3px solid cyan;
+border-radius:50%;
 animation:ring 0.4s linear;
-pointer-events:none;
 }
 
 @keyframes ring{
-
 0%{transform:scale(0.2);opacity:1}
 100%{transform:scale(3);opacity:0}
-
-}
-
-.burst{
-position:absolute;
-width:20px;
-height:20px;
-background:white;
-border-radius:50%;
-animation:burst 0.3s linear;
-pointer-events:none;
-}
-
-@keyframes burst{
-
-0%{transform:scale(1);opacity:1}
-100%{transform:scale(4);opacity:0}
-
-}
-
-#combo{
-font-size:30px;
-}
-
-#judgeText{
-font-size:28px;
-height:40px;
 }
 
 </style>
@@ -107,30 +69,28 @@ height:40px;
 
 <body>
 
-<h1>5KEY RHYTHM</h1>
-<div id="score">Score:0</div>
+<h2>5KEY RHYTHM</h2>
+
+<div id="score">score:0</div>
 <div id="combo">0 combo</div>
-<div id="judgeText"></div>
 
 <div id="game">
-<div id="judgeLine"></div>
+<div id="judge"></div>
 </div>
 
 <script>
 
-const lanes=5
 const keys=["d","f","j","k","l"]
-const bpm=120
-const beat=60000/bpm
-const speed=0.4
 
 const game=document.getElementById("game")
 
+let notes=[]
 let score=0
 let combo=0
-let notes=[]
 
-for(let i=0;i<lanes;i++){
+const speed=3
+
+for(let i=0;i<5;i++){
 
 const lane=document.createElement("div")
 lane.className="lane"
@@ -140,83 +100,43 @@ game.appendChild(lane)
 
 }
 
-const chart=[
+function spawn(){
 
-{lane:0,time:0},
-{lane:1,time:1},
-{lane:2,time:2},
-{lane:3,time:3},
-{lane:4,time:4},
+const lane=Math.floor(Math.random()*5)
 
-{lane:2,time:5,type:"long",duration:2},
-
-{lane:1,time:8},
-{lane:3,time:9},
-{lane:0,time:10},
-{lane:4,time:11},
-
-]
-
-const start=Date.now()
-
-function spawn(data){
-
-const laneDiv=document.getElementsByClassName("lane")[data.lane]
+const laneDiv=document.getElementsByClassName("lane")[lane]
 
 const note=document.createElement("div")
 note.className="note"
-
-if(data.type=="long"){
-note.classList.add("long")
-note.style.height=(data.duration*beat*speed)+"px"
-}
-
-note.style.top="-50px"
+note.style.top="-20px"
 
 laneDiv.appendChild(note)
 
 notes.push({
 el:note,
-lane:data.lane,
-time:data.time*beat
+lane:lane
 })
 
 }
 
-chart.forEach(n=>{
-
-setTimeout(()=>spawn(n),n.time*beat)
-
-})
-
-function judge(diff){
-
-diff=Math.abs(diff)
-
-if(diff<80)return "Perfect"
-if(diff<150)return "Good"
-
-return "Miss"
-
-}
+setInterval(spawn,700)
 
 function update(){
 
-const now=Date.now()-start
-
 notes.forEach((note,i)=>{
 
-const y=(now-note.time)*speed
+let y=parseFloat(note.el.style.top)
+
+y+=speed
 
 note.el.style.top=y+"px"
 
-if(y>620){
+if(y>600){
 
 note.el.remove()
 notes.splice(i,1)
 
 combo=0
-updateUI("Miss")
 
 }
 
@@ -228,94 +148,55 @@ requestAnimationFrame(update)
 
 update()
 
-function laneEffect(lane){
-
-const laneDiv=document.getElementsByClassName("lane")[lane]
-
-laneDiv.classList.add("active")
-
-setTimeout(()=>{
-
-laneDiv.classList.remove("active")
-
-},100)
-
-}
-
-function ring(x,y){
-
-const e=document.createElement("div")
-e.className="effect"
-
-e.style.left=x+"px"
-e.style.top=y+"px"
-
-game.appendChild(e)
-
-setTimeout(()=>e.remove(),400)
-
-}
-
-function burst(x,y){
-
-const b=document.createElement("div")
-b.className="burst"
-
-b.style.left=x+"px"
-b.style.top=y+"px"
-
-game.appendChild(b)
-
-setTimeout(()=>b.remove(),300)
-
-}
-
-function updateUI(text){
-
-document.getElementById("score").innerText="Score:"+score
-document.getElementById("combo").innerText=combo+" combo"
-document.getElementById("judgeText").innerText=text
-
-}
-
 document.addEventListener("keydown",e=>{
 
 const lane=keys.indexOf(e.key)
 
 if(lane==-1)return
 
-laneEffect(lane)
+const laneDiv=document.getElementsByClassName("lane")[lane]
+laneDiv.classList.add("active")
 
-ring(lane*100+50,520)
-
-const now=Date.now()-start
+setTimeout(()=>laneDiv.classList.remove("active"),100)
 
 notes.forEach((note,i)=>{
 
 if(note.lane!=lane)return
 
-const diff=now-note.time
-const result=judge(diff)
+let y=parseFloat(note.el.style.top)
 
-if(result!="Miss"){
+if(y>480 && y<560){
+
+score+=100
+combo++
 
 note.el.remove()
 notes.splice(i,1)
 
-burst(lane*100+40,520)
+document.getElementById("score").innerText="score:"+score
+document.getElementById("combo").innerText=combo+" combo"
 
-if(result=="Perfect")score+=300
-if(result=="Good")score+=100
-
-combo++
-
-updateUI(result)
+effect(lane)
 
 }
 
 })
 
 })
+
+function effect(lane){
+
+const e=document.createElement("div")
+
+e.className="effect"
+e.style.left=(lane*100+40)+"px"
+e.style.top="500px"
+
+game.appendChild(e)
+
+setTimeout(()=>e.remove(),400)
+
+}
 
 </script>
 
